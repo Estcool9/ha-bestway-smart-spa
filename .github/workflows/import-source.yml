@@ -1,0 +1,31 @@
+name: Import integration source archive
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - bootstrap.source.b64
+      - .github/workflows/import-source.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore project files and replace bootstrap commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode bootstrap.source.b64 > /tmp/bestway-source.tar.xz
+          mkdir -p /tmp/bestway-source
+          tar -xJf /tmp/bestway-source.tar.xz -C /tmp/bestway-source
+          git checkout --orphan clean-main
+          git rm -rf . || true
+          cp -a /tmp/bestway-source/. .
+          rm -f bootstrap.source.b64 .github/workflows/import-source.yml
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "feat: add standalone Bestway Smart Spa integration"
+          git push --force origin HEAD:main
